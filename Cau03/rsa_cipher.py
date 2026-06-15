@@ -26,19 +26,21 @@ class MyApp(QMainWindow):
             response = requests.get(url)
             if response.status_code == 200:
                 data = response.json()
-                msg = QMessageBox()
-                msg.setIcon(QMessageBox.Information)
-                msg.setText(data["message"])
-                msg.exec_()
+                QMessageBox.information(self, "Thông báo", data["message"])
             else:
-                print("Error while calling API")
+                QMessageBox.critical(self, "Lỗi", "Không thể sinh khóa (Lỗi từ API Server)")
         except requests.exceptions.RequestException as e:
-            print("Error: %s" % str(e))
+            QMessageBox.critical(self, "Lỗi kết nối", f"Không thể kết nối đến API: {str(e)}")
 
     def call_api_encrypt(self):
+        message = self.ui.txt_plain_text.toPlainText()
+        if not message.strip():
+            QMessageBox.warning(self, "Cảnh báo", "Vui lòng nhập Plain Text cần mã hóa!")
+            return
+
         url = "http://127.0.0.1:5000/api/rsa/encrypt"
         payload = {
-            "message": self.ui.txt_plain_text.toPlainText(),
+            "message": message,
             "key_type": "public"
         }
         try:
@@ -46,20 +48,21 @@ class MyApp(QMainWindow):
             if response.status_code == 200:
                 data = response.json()
                 self.ui.txt_cipher_text.setText(data["encrypted_message"])
-                
-                msg = QMessageBox()
-                msg.setIcon(QMessageBox.Information)
-                msg.setText("Encrypted Successfully")
-                msg.exec_()
+                QMessageBox.information(self, "Thông báo", "Encrypted Successfully")
             else:
-                print("Error while calling API")
+                QMessageBox.critical(self, "Lỗi", "Mã hóa thất bại (Lỗi từ API Server)")
         except requests.exceptions.RequestException as e:
-            print("Error: %s" % str(e))
+            QMessageBox.critical(self, "Lỗi kết nối", f"Không thể kết nối đến API: {str(e)}")
 
     def call_api_decrypt(self):
+        ciphertext = self.ui.txt_cipher_text.toPlainText()
+        if not ciphertext.strip():
+            QMessageBox.warning(self, "Cảnh báo", "Vui lòng nhập Cipher Text cần giải mã!")
+            return
+
         url = "http://127.0.0.1:5000/api/rsa/decrypt"
         payload = {
-            "ciphertext": self.ui.txt_cipher_text.toPlainText(),
+            "ciphertext": ciphertext,
             "key_type": "private"
         }
         try:
@@ -67,60 +70,57 @@ class MyApp(QMainWindow):
             if response.status_code == 200:
                 data = response.json()
                 self.ui.txt_plain_text.setText(data["decrypted_message"])
-                
-                msg = QMessageBox()
-                msg.setIcon(QMessageBox.Information)
-                msg.setText("Decrypted Successfully")
-                msg.exec_()
+                QMessageBox.information(self, "Thông báo", "Decrypted Successfully")
             else:
-                print("Error while calling API")
+                QMessageBox.critical(self, "Lỗi", "Giải mã thất bại (Lỗi từ API Server)")
         except requests.exceptions.RequestException as e:
-            print("Error: %s" % str(e))
+            QMessageBox.critical(self, "Lỗi kết nối", f"Không thể kết nối đến API: {str(e)}")
 
     def call_api_sign(self):
+        message = self.ui.txt_info.toPlainText()
+        if not message.strip():
+            QMessageBox.warning(self, "Cảnh báo", "Vui lòng nhập Information cần ký!")
+            return
+
         url = "http://127.0.0.1:5000/api/rsa/sign"
         payload = {
-            "message": self.ui.txt_info.toPlainText(),
+            "message": message,
         }
         try:
             response = requests.post(url, json=payload)
             if response.status_code == 200:
                 data = response.json()
                 self.ui.txt_sign.setText(data["signature"])
-                
-                msg = QMessageBox()
-                msg.setIcon(QMessageBox.Information)
-                msg.setText("Signed Successfully")
-                msg.exec_()
+                QMessageBox.information(self, "Thông báo", "Signed Successfully")
             else:
-                print("Error while calling API")
+                QMessageBox.critical(self, "Lỗi", "Ký số thất bại (Lỗi từ API Server)")
         except requests.exceptions.RequestException as e:
-            print("Error: %s" % str(e))
+            QMessageBox.critical(self, "Lỗi kết nối", f"Không thể kết nối đến API: {str(e)}")
 
     def call_api_verify(self):
+        message = self.ui.txt_info.toPlainText()
+        signature = self.ui.txt_sign.toPlainText()
+        if not message.strip() or not signature.strip():
+            QMessageBox.warning(self, "Cảnh báo", "Vui lòng nhập đầy đủ Information và Signature để xác minh!")
+            return
+
         url = "http://127.0.0.1:5000/api/rsa/verify"
         payload = {
-            "message": self.ui.txt_info.toPlainText(),
-            "signature": self.ui.txt_sign.toPlainText()
+            "message": message,
+            "signature": signature
         }
         try:
             response = requests.post(url, json=payload)
             if response.status_code == 200:
                 data = response.json()
-                if (data["is_verified"]):
-                    msg = QMessageBox()
-                    msg.setIcon(QMessageBox.Information)
-                    msg.setText("Verified Successfully")
-                    msg.exec_()
+                if data["is_verified"]:
+                    QMessageBox.information(self, "Thông báo", "Verified Successfully")
                 else:
-                    msg = QMessageBox()
-                    msg.setIcon(QMessageBox.Information)
-                    msg.setText("Verified Fail")
-                    msg.exec_()
+                    QMessageBox.warning(self, "Thông báo", "Verified Fail")
             else:
-                print("Error while calling API")
+                QMessageBox.critical(self, "Lỗi", "Xác minh thất bại (Lỗi từ API Server)")
         except requests.exceptions.RequestException as e:
-            print("Error: %s" % str(e))
+            QMessageBox.critical(self, "Lỗi kết nối", f"Không thể kết nối đến API: {str(e)}")
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
